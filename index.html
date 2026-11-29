@@ -65,7 +65,7 @@
               <p>No 360° shots yet.</p>
               <button id="btnAddFirst" class="btn primary">Import a 360° photo</button>
               <button id="btnCameraFirst" class="btn" hidden>📷 Capture with Insta360</button>
-              <p class="muted tiny">Export an equirectangular photo from the Insta360 app, then pick it here.</p>
+              <p class="muted tiny">Pick a 360° photo exported from the Insta360 app, or straight from the camera's memory card.</p>
             </div>
           </div>
           <div id="viewerHud" class="viewer-hud" hidden>
@@ -121,7 +121,7 @@
   <div id="modalRoot"></div>
 
   <!-- Hidden file inputs -->
-  <input id="fileScene" type="file" accept="image/*" multiple hidden />
+  <input id="fileScene" type="file" accept="image/*,.insp" multiple hidden />
   <input id="fileReplace" type="file" accept="image/*" hidden />
   <input id="fileFloor" type="file" accept="image/*" hidden />
   <input id="fileImport" type="file" accept="application/json,.sitewalk,.json" hidden />

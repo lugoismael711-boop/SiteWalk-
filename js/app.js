@@ -1060,7 +1060,7 @@ async function importPanoramas(items, targetFloorId) {
   let warned = false;
   for (const { file, name, source } of items) {
     if (isInsp(file)) {
-      UI.toast(`"${file.name}" isn't stitched yet. Export it as a 360° photo from the Insta360 app or Insta360 Studio, then import that.`, 6000);
+      UI.toast(`"${file.name}" isn't stitched yet. Turn on In-camera stitching on the camera for new shots, or export this one as a 360° photo from the Insta360 app.`, 7000);
       continue;
     }
     try {

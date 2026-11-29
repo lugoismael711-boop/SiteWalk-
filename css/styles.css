@@ -287,6 +287,7 @@ html, body {
   border: 1px solid var(--line);
 }
 @media (min-width: 620px) { .modal { border-radius: 18px; } }
+.modal { max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .modal h2 { margin: 0 0 14px; font-size: 19px; }
 .modal .field { margin-bottom: 14px; }
 .modal label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }

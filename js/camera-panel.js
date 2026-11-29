@@ -24,11 +24,17 @@ export function openCameraPanel(ctx) {
 /* Browsers / iPhone web app: explain what works today and why. */
 function explainer() {
   const m = UI.customModal(`
-    <h2>📷 Connect your Insta360</h2>
+    <h2>📷 Get photos from your Insta360</h2>
     <div class="help-body">
-      <p><strong>On a computer:</strong> the SiteWalk <em>desktop app</em> connects straight to the camera over its Wi-Fi. Capture 360° shots from SiteWalk (the camera stitches them) or pull photos off the camera into this tour.</p>
-      <p><strong>On iPhone today:</strong> in the Insta360 app, open the photo → <em>Export</em> as a 360° photo (it saves to Photos), then in SiteWalk go to <em>Shots</em> → <strong>+</strong>.</p>
-      <p class="muted tiny">Why not directly from here? Web apps can't use Bluetooth on iPhone, and browsers block web pages from talking to the camera's Wi-Fi. Direct iPhone control (Wi-Fi + Bluetooth) needs a native iPhone version of SiteWalk built with Insta360's official SDK.</p>
+      <p><strong>No app needed: use the camera's memory card.</strong></p>
+      <ol>
+        <li>On the camera, turn on <em>In-camera stitching</em> (swipe down → Settings → Image settings). It then saves finished 360° photos.</li>
+        <li>After the walk, put its microSD card in a card reader on your iPhone.</li>
+        <li>Here: <em>Shots</em> → <strong>+</strong> → <em>Choose File</em> → the card → <em>DCIM</em> → <em>Camera01</em> → pick photos.</li>
+      </ol>
+      <p><strong>On a computer:</strong> the SiteWalk <em>desktop app</em> connects over the camera's Wi-Fi.</p>
+      <p><strong>Or:</strong> Insta360 app → <em>Export</em> → <em>Shots</em> → <strong>+</strong> here.</p>
+      <p class="muted tiny">Why not Bluetooth? The camera's Bluetooth only takes Insta360's private commands and is far too slow for photos (even Insta360's app uses Wi-Fi for them). A memory card is plug-and-play, like a speaker: iPhone reads it on its own.</p>
     </div>
     <div class="row"><button class="btn primary" data-a="ok">Got it</button></div>`);
   m.q('[data-a=ok]').onclick = m.close;

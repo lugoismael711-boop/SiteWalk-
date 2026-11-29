@@ -109,7 +109,8 @@ python3 -m http.server 8000
 | Where | Direct to camera? | How |
 |---|---|---|
 | **SiteWalk desktop app** (Windows/Mac) | ✅ Over the camera's Wi-Fi | 📷 → Capture 360° or import from the camera |
-| **iPhone (web app)** | ❌ | Insta360 app → Export as 360° photo → SiteWalk *Shots* → **+** |
+| **iPhone, memory card** | ✅ No app at all | Camera: turn on *In-camera stitching* → after the walk, microSD card in a card reader on the iPhone → SiteWalk *Shots* → **+** → *Choose File* → card → `DCIM/Camera01` |
+| **iPhone, Insta360 app** | Via Insta360's app | Insta360 app → Export as 360° photo → SiteWalk *Shots* → **+** |
 | **Native iPhone app** (not built yet) | Wi-Fi + Bluetooth | Needs Insta360's official SDK (see below) |
 
 **Desktop, step by step**
@@ -128,7 +129,13 @@ X3, X4, X5). The camera must have been activated once in the Insta360 app.
 While the computer is on the camera's Wi-Fi it has no internet: tours keep
 working and sync catches up later.
 
-**Why not straight from the iPhone web app?** iPhone web apps can't use
+**Why the memory card?** It's the one connection iPhone handles on its own
+(like a Bluetooth speaker: a standard device type, no app needed). With
+*In-camera stitching* on (X4/X5: swipe down → Settings → Image settings), the
+card already holds finished 360° JPGs, so SiteWalk imports them as-is. Keep the
+camera about 3 ft (0.8 m) from walls and objects for clean in-camera seams.
+
+**Why not straight from the iPhone web app over the air?** iPhone web apps can't use
 Bluetooth, and browsers block a web page from talking to the camera's local
 Wi-Fi server. The desktop app gets around that by making the requests from its
 native side (`desktop/camera-bridge.js`). Doing the same on iPhone (including
