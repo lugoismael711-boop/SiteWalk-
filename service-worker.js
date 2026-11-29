@@ -6,7 +6,7 @@
    here. Bump CACHE_VERSION to force clients to update.
    ============================================================ */
 
-const CACHE_VERSION = 'sitewalk-v14';
+const CACHE_VERSION = 'sitewalk-v15';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,6 +19,8 @@ const APP_SHELL = [
   './js/ui.js',
   './js/export.js',
   './js/sync.js',
+  './js/camera.js',
+  './js/camera-panel.js',
   './js/firebase-config.js',
   './js/vendor/three.module.min.js',
   './js/vendor/jspdf.umd.min.js',

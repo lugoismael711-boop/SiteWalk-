@@ -3,12 +3,14 @@
    ============================================================ */
 
 import * as DB from './db.js';
-import { processPanorama, processImage } from './image.js';
+import { processPanorama, processImage, isInsp } from './image.js';
 import { PanoramaViewer } from './viewer.js';
 import { FloorMap } from './map.js';
 import { exportTasksPDF } from './export.js';
 import * as Sync from './sync.js';
 import * as UI from './ui.js';
+import * as Cam from './camera.js';
+import { openCameraPanel } from './camera-panel.js';
 
 /* -------------------- object-URL cache -------------------- */
 const urlCache = new Map();
@@ -249,7 +251,7 @@ function setupDesktop() {
   window.addEventListener('drop', async (e) => {
     if (!hasFiles(e)) return;
     e.preventDefault(); depth = 0; ov.hidden = true;
-    const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
+    const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/') || isInsp(f));
     if (!files.length) return;
     if (!state.project) { UI.toast('Open a tour first, then drop photos in.'); return; }
     const floorId = await chooseImportFloor();
@@ -292,6 +294,10 @@ function wireGlobal() {
   el('aimCancel').onclick = () => finishAim(false);
 
   el('btnMapUpload').onclick = () => el('fileFloor').click();
+
+  el('btnCamera').onclick = openCamera;
+  el('btnCameraFirst').onclick = openCamera;
+  el('btnCameraFirst').hidden = !Cam.available();
 }
 
 /* ============================================================
@@ -304,6 +310,7 @@ function goProjects() {
   el('view-project').classList.remove('active');
   el('view-projects').classList.add('active');
   btnBack.hidden = true;
+  el('btnCamera').hidden = true;
   topbarTitle.textContent = 'SiteWalk';
   renderProjects();
 }
@@ -326,6 +333,7 @@ async function openProject(id) {
   el('view-projects').classList.remove('active');
   el('view-project').classList.add('active');
   btnBack.hidden = false;
+  el('btnCamera').hidden = false;
   topbarTitle.textContent = project.name;
 
   ensureViewer(); ensureMap();
@@ -1033,26 +1041,58 @@ async function handleSceneFiles(fileList) {
   pendingImportFloorId = null;
   if (!files.length || !state.project) return;
   UI.toast(`Importing ${files.length} photo${files.length === 1 ? '' : 's'}…`, 4000);
+  const added = await importPanoramas(files.map((file) => ({ file })), targetFloorId);
+  if (!added.length) return;
+  const fn = currentFloor() ? currentFloor().name : '';
+  UI.toast(`Added to ${fn}. Open a shot and tap ➤ to connect the walk.`, 3500);
+}
+
+const baseName = (n) => String(n || '').replace(/\.[^.]+$/, '');
+
+/**
+ * Add 360° photos to the open tour on one floor. Shared by the file picker,
+ * drag & drop and the Insta360 camera panel.
+ * items: [{ file, name?, source? }] → the scenes that were added.
+ */
+async function importPanoramas(items, targetFloorId) {
+  if (!state.project) return [];
+  const added = [];
   let warned = false;
-  for (const file of files) {
+  for (const { file, name, source } of items) {
+    if (isInsp(file)) {
+      UI.toast(`"${file.name}" isn't stitched yet. Export it as a 360° photo from the Insta360 app or Insta360 Studio, then import that.`, 6000);
+      continue;
+    }
     try {
-      const { full, thumb, equirect } = await processPanorama(file);
-      if (!equirect && !warned) { UI.toast('Heads up: a photo isn\'t 2:1 equirectangular — it may look distorted.', 3500); warned = true; }
+      const { full, thumb, equirect, dualFisheye } = await processPanorama(file);
+      if (dualFisheye) {
+        const ok = await UI.confirmDialog({
+          title: 'Not stitched yet?',
+          message: `"${file.name}" looks like two round fisheye images, which is an unstitched 360° photo. It won't walk properly until it's exported as a 360° photo from the Insta360 app or Insta360 Studio. Import it anyway?`,
+          ok: 'Import anyway',
+        });
+        if (!ok) continue;
+      } else if (!equirect && !warned) {
+        UI.toast('Heads up: a photo isn\'t 2:1 equirectangular — it may look distorted.', 3500); warned = true;
+      }
       const imageId = await DB.putBlob(DB.uid('b_'), full);
       const thumbId = await DB.putBlob(DB.uid('b_'), thumb);
       const scene = {
         id: DB.uid('s_'), projectId: state.project.id,
-        name: file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Shot',
+        name: (name || baseName(file.name)).slice(0, 40) || 'Shot',
         order: state.scenes.length, imageId, thumbId,
         floorId: targetFloorId,
         initYaw: 0, initPitch: 0, map: null, hotspots: [],
       };
+      if (source) scene.source = source;
       await DB.putScene(scene);
       state.scenes.push(scene);
+      added.push(scene);
       if (!state.project.coverSceneId) state.project.coverSceneId = scene.id;
       if (!state.currentSceneId) state.currentSceneId = scene.id;
     } catch (err) { console.error(err); UI.toast(`Couldn't import ${file.name}`); }
   }
+  if (!added.length) return added;
   // Follow the import to the floor the photos landed on.
   if (targetFloorId && targetFloorId !== state.currentFloorId) {
     state.currentFloorId = targetFloorId;
@@ -1064,9 +1104,28 @@ async function handleSceneFiles(fileList) {
   renderGrid();
   await refreshCurrentScene();
   refreshMap();
-  const fn = currentFloor() ? currentFloor().name : '';
-  UI.toast(`Added to ${fn}. Open a shot and tap ➤ to connect the walk.`, 3500);
   syncSoon();
+  return added;
+}
+
+/* ============================================================
+   Insta360 camera (desktop app: direct over the camera's Wi-Fi)
+   ============================================================ */
+function openCamera() {
+  if (!state.project) return;
+  openCameraPanel({
+    floors: () => (state.project ? state.project.floors || [] : []),
+    currentFloorId: () => state.currentFloorId,
+    isImported: (fileName) => state.scenes.some((s) =>
+      (s.source && s.source.file === fileName) || s.name === baseName(fileName)),
+    nextShotName: () => {
+      const names = new Set(state.scenes.map((s) => s.name));
+      let n = state.scenes.length + 1;
+      while (names.has(`Shot ${n}`)) n++;
+      return `Shot ${n}`;
+    },
+    importFiles: (items, floorId) => importPanoramas(items, floorId || state.currentFloorId),
+  });
 }
 
 async function handleReplaceFile(file) {

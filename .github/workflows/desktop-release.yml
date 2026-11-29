@@ -40,6 +40,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Test camera bridge
+        run: npm test
+
       - name: Build installer
         run: npm run dist:${{ matrix.platform }}
         env:

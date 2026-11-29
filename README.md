@@ -45,6 +45,12 @@ your phone.
   the exact spot (rendered from the 360°), its priority and its location.
 - **Backup & share** — export a whole tour as a single `.sitewalk` file and
   import it on another device.
+- **Insta360 direct (desktop app)** — join the camera's Wi-Fi and press 📷:
+  **Capture 360°** fires the camera from SiteWalk (it stitches the photo itself)
+  and drops the shot onto the floor you pick, or tick photos already on the
+  camera to import them. Unstitched originals (`.insp`) are flagged instead of
+  being imported as a broken picture. See
+  [Connecting an Insta360](#connecting-an-insta360).
 
 ## How to use it
 
@@ -98,13 +104,46 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
+## Connecting an Insta360
+
+| Where | Direct to camera? | How |
+|---|---|---|
+| **SiteWalk desktop app** (Windows/Mac) | ✅ Over the camera's Wi-Fi | 📷 → Capture 360° or import from the camera |
+| **iPhone (web app)** | ❌ | Insta360 app → Export as 360° photo → SiteWalk *Shots* → **+** |
+| **Native iPhone app** (not built yet) | Wi-Fi + Bluetooth | Needs Insta360's official SDK (see below) |
+
+**Desktop, step by step**
+
+1. On the camera, swipe down and turn **Wi-Fi** on.
+2. On the computer, join the camera's Wi-Fi (named like `X4 1A2B3C.OSC`). The
+   password is on the camera under *Settings → Wi-Fi* (some models use
+   `88888888`).
+3. In a tour, click **📷**. SiteWalk shows the model and battery.
+4. **Capture 360°**: set the camera on its stand, step out of view, click. The
+   camera shoots, stitches in-camera, and the shot lands on the chosen floor.
+   Or tick photos under **On the camera** → **Import**.
+
+Works with Insta360 cameras that support the OSC Wi-Fi API (ONE X2, ONE RS,
+X3, X4, X5). The camera must have been activated once in the Insta360 app.
+While the computer is on the camera's Wi-Fi it has no internet: tours keep
+working and sync catches up later.
+
+**Why not straight from the iPhone web app?** iPhone web apps can't use
+Bluetooth, and browsers block a web page from talking to the camera's local
+Wi-Fi server. The desktop app gets around that by making the requests from its
+native side (`desktop/camera-bridge.js`). Doing the same on iPhone (including
+Bluetooth pairing, wake-up and remote shutter) needs a native iPhone build of
+SiteWalk using Insta360's official iOS SDK, which means an Insta360 SDK
+application and an Apple Developer account. Even then, the photos themselves
+move over Wi-Fi; Bluetooth only finds the camera and turns its Wi-Fi on.
+
 ## What this is (and isn't)
 
 SiteWalk builds a fast, connected **360° photo walkthrough** — the part of
 Matterport people use most. It intentionally does **not**:
 
-- control the Insta360 camera directly (that's Insta360's own app/SDK — you
-  shoot there and export here), or
+- stitch raw dual-fisheye `.insp` originals itself (the camera does that when
+  you capture from the desktop app; otherwise export from the Insta360 app), or
 - generate an automatic 3D mesh / "dollhouse" view, which needs depth data or
   heavy photogrammetry a phone browser can't do from flat photos alone.
 

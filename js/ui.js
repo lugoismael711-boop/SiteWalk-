@@ -13,13 +13,13 @@ export function toast(msg, ms = 2200) {
   _toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
-function mount(html) {
+function mount(html, { wide = false, dismissable = () => true } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-backdrop';
-  wrap.innerHTML = `<div class="modal">${html}</div>`;
+  wrap.innerHTML = `<div class="modal${wide ? ' wide' : ''}">${html}</div>`;
   root().appendChild(wrap);
-  // click backdrop to dismiss
-  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(wrap); });
+  // click backdrop to dismiss (unless the modal is mid-task)
+  wrap.addEventListener('click', (e) => { if (e.target === wrap && dismissable()) close(wrap); });
   return wrap;
 }
 function close(wrap) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); }
@@ -84,9 +84,10 @@ export function chooseFromList({ title, items, empty = 'Nothing to choose.' }) {
   });
 }
 
-/* Custom modal with arbitrary body + buttons. Returns { wrap, close }. */
-export function customModal(html) {
-  const wrap = mount(html);
+/* Custom modal with arbitrary body + buttons. Returns { wrap, close, q }.
+   opts: { wide, dismissable: () => bool } */
+export function customModal(html, opts) {
+  const wrap = mount(html, opts);
   return { wrap, close: () => close(wrap), q: (sel) => wrap.querySelector(sel) };
 }
 
@@ -107,8 +108,9 @@ export function showHelp() {
       <p><strong>11. Floor plan.</strong> On <em>Floor plan</em>, set that floor's plan image, then place each shot as a dot; tap a dot to jump there.</p>
       <p><strong>12. Punch list PDF.</strong> On <em>Shots</em>, tap <em>Tasks → PDF</em> to export every pinned note as a PDF — each task with a photo of the exact spot, its priority and location.</p>
       <p><strong>On a computer.</strong> Open the same link in Chrome/Edge and click <em>Install app</em> (top bar) for a desktop window. <strong>Drag &amp; drop</strong> exported photos onto the window to import them. Walk with the mouse (drag to look, scroll to zoom) or the keyboard (arrow keys look, <code>+</code>/<code>-</code> zoom, Backspace to go back).</p>
+      <p><strong>Insta360 direct (desktop app).</strong> In the SiteWalk desktop app, join the camera's Wi-Fi and click <code>📷</code> in the top bar. <em>Capture 360°</em> takes the shot from SiteWalk (the camera stitches it) and adds it to the floor you pick, or tick photos already on the camera to import them. On iPhone, keep exporting from the Insta360 app.</p>
       <p class="muted tiny">Everything is stored on your phone and works offline. Use ⋮ on a tour to export one file you can back up or send.</p>
-      <p class="muted tiny">Note: measurements are the values you record with your own tape/laser (a single 360 photo has no depth to auto-measure). SiteWalk can't control the Insta360 directly, and it doesn't build a 3D dollhouse mesh — it builds a fast, connected 360° walkthrough.</p>
+      <p class="muted tiny">Note: measurements are the values you record with your own tape/laser (a single 360 photo has no depth to auto-measure). SiteWalk doesn't build a 3D dollhouse mesh — it builds a fast, connected 360° walkthrough.</p>
     </div>
     <div class="row"><button class="btn primary" data-act="ok">Got it</button></div>`);
   wrap.querySelector('[data-act=ok]').onclick = () => close(wrap);

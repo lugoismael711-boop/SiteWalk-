@@ -33,9 +33,49 @@ function drawToBlob(src, w, h, quality = 0.9) {
   });
 }
 
+/** Insta360's own unstitched originals (two fisheye images in one file). */
+export function isInsp(file) { return /\.insp$/i.test((file && file.name) || ''); }
+
+/* An unstitched 360 photo is two round fisheye images side by side. It's also
+   2:1, so the ratio check can't catch it. Tell-tale signs: the corners of each
+   half (outside the circles) are black, while points just inside the top,
+   bottom, left and right edges of each circle are lit. A real equirectangular
+   photo can't do both, because its top and bottom rows are all zenith/nadir. */
+function looksDualFisheye(src) {
+  const W = 128, H = 64; // each half: 64×64 with a circle of radius ≈ 32
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0, W, H);
+  const d = ctx.getImageData(0, 0, W, H).data;
+  const lum = (x0, y0, w, h) => {
+    let s = 0;
+    for (let y = y0; y < y0 + h; y++) {
+      for (let x = x0; x < x0 + w; x++) {
+        const i = (y * W + x) * 4;
+        s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      }
+    }
+    return s / (w * h);
+  };
+  const p = 5;
+  const corners = [];
+  const edges = [];
+  for (const ox of [0, 64]) {
+    corners.push(lum(ox, 0, p, p), lum(ox + 64 - p, 0, p, p), lum(ox, H - p, p, p), lum(ox + 64 - p, H - p, p, p));
+    const cx = ox + 32;
+    edges.push(lum(cx - 2, 4, 4, 4), lum(cx - 2, H - 8, 4, 4), lum(ox + 4, 30, 4, 4), lum(ox + 56, 30, 4, 4));
+  }
+  const maxCorner = Math.max(...corners);
+  const meanCorner = corners.reduce((a, b) => a + b, 0) / corners.length;
+  const meanEdge = edges.reduce((a, b) => a + b, 0) / edges.length;
+  const litEdges = edges.filter((v) => v > 15).length;
+  return maxCorner < 20 && meanCorner < 10 && litEdges >= 6 && meanEdge > 30 && meanEdge > meanCorner * 3 + 10;
+}
+
 /**
  * Process a user-picked file into a panorama blob + thumbnail blob.
- * Returns { full, thumb, width, height, equirect }.
+ * Returns { full, thumb, width, height, equirect, dualFisheye }.
  */
 export async function processPanorama(file) {
   const src = await loadImageBitmap(file);
@@ -44,6 +84,8 @@ export async function processPanorama(file) {
   // Equirectangular panoramas are 2:1. Warn (not block) otherwise.
   const ratio = width / height;
   const equirect = ratio > 1.85 && ratio < 2.15;
+  let dualFisheye = false;
+  try { dualFisheye = equirect && looksDualFisheye(src); } catch (_) { /* best effort */ }
 
   // Downscale the full image if needed (keeps 2:1 or original ratio).
   let fw = width, fh = height;
@@ -60,7 +102,7 @@ export async function processPanorama(file) {
   const thumb = await drawToBlob(src, THUMB_W, th, 0.8);
 
   if (src.close) src.close();
-  return { full, thumb, width, height, equirect };
+  return { full, thumb, width, height, equirect, dualFisheye };
 }
 
 /** Process an arbitrary image (floor plan) — just cap size. */

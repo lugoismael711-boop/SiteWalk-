@@ -6,12 +6,56 @@
    so after the first online launch it also works offline, and
    (once Firebase sync is configured) it shares one login with
    the phone. External links open in the system browser.
+
+   Desktop-only extra: a narrow bridge to an Insta360 camera on
+   its Wi-Fi (preload.js → camera-bridge.js), which a browser
+   page can't reach on its own.
    ============================================================ */
 
-const { app, BrowserWindow, shell, Menu } = require('electron');
+const { app, BrowserWindow, shell, Menu, ipcMain } = require('electron');
+const path = require('path');
+const { createBridge } = require('./camera-bridge');
 
-const APP_URL = process.env.SITEWALK_URL || 'https://sitewalk-462ee.web.app/';
+// The same site the phone uses, so local data and sign-in match.
+const APP_URL = process.env.SITEWALK_URL || 'https://lugoismael711-boop.github.io/SiteWalk-/';
 
+// Pages allowed to stay in the app window and to use the camera bridge.
+const TRUSTED_ORIGINS = new Set([
+  new URL(APP_URL).origin,
+  'https://lugoismael711-boop.github.io',
+  'https://sitewalk-462ee.web.app',
+  'https://sitewalk-462ee.firebaseapp.com',
+]);
+function isTrustedUrl(url) {
+  try { return TRUSTED_ORIGINS.has(new URL(url).origin); } catch (_) { return false; }
+}
+
+/* ---------- Insta360 camera bridge (main process = Node, no CORS) ---------- */
+const camera = createBridge({ allowLoopback: process.env.SITEWALK_CAMERA_LOOPBACK === '1' });
+
+function fromTrustedPage(event) {
+  const frame = event.senderFrame;
+  return !!frame && isTrustedUrl(frame.url);
+}
+const FORBIDDEN = { ok: false, code: 'forbidden', message: 'Camera access is only available to SiteWalk.' };
+
+ipcMain.handle('camera:request', (event, opts) => {
+  if (!fromTrustedPage(event)) return FORBIDDEN;
+  return camera.safeRequest(opts);
+});
+ipcMain.handle('camera:download', (event, opts) => {
+  if (!fromTrustedPage(event)) return FORBIDDEN;
+  const o = opts || {};
+  return camera.safeDownload({
+    url: o.url,
+    timeoutMs: o.timeoutMs,
+    onProgress: (loaded, total) => {
+      if (!event.sender.isDestroyed()) event.sender.send('camera:progress', { id: o.id, loaded, total });
+    },
+  });
+});
+
+/* ---------- window ---------- */
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
@@ -24,6 +68,8 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.js'),
     },
   });
 
@@ -31,16 +77,16 @@ function createWindow() {
 
   // Open target=_blank / external links in the user's real browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 
-  // Keep navigation inside the app's own origin; send anything else outward.
+  // Keep navigation inside SiteWalk's own sites; send anything else outward.
   win.webContents.on('will-navigate', (e, url) => {
-    try {
-      const here = new URL(APP_URL).origin;
-      if (new URL(url).origin !== here) { e.preventDefault(); shell.openExternal(url); }
-    } catch (_) { /* ignore */ }
+    if (!isTrustedUrl(url)) {
+      e.preventDefault();
+      if (/^https?:/i.test(url)) shell.openExternal(url);
+    }
   });
 }
 

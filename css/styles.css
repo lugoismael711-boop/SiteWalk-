@@ -368,3 +368,61 @@ body.no-touch #btnGyro { display: none; }
   /* The install button reads better with a little breathing room. */
   #btnInstall { margin-right: 4px; }
 }
+
+/* ---------- Insta360 camera panel ---------- */
+.modal.wide { max-width: 760px; max-height: calc(100vh - 24px); overflow-y: auto; }
+@media (max-width: 619px) { .modal.wide { max-height: 92vh; } }
+.cam-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.cam-head h2 { margin: 0; }
+.cam-status {
+  display: flex; align-items: center; gap: 8px; font-size: 14px;
+  padding: 10px 12px; margin: 8px 0 14px; border-radius: 10px;
+  background: var(--bg-3); border: 1px solid var(--line);
+}
+.cam-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--muted); }
+.cam-status[data-s=connecting] .cam-dot { background: #f59e0b; animation: cam-pulse 1s ease-in-out infinite; }
+.cam-status[data-s=on] .cam-dot { background: var(--accent-2); box-shadow: 0 0 0 3px rgba(34,197,94,0.25); }
+.cam-status[data-s=off] .cam-dot { background: var(--danger); }
+@keyframes cam-pulse { 50% { opacity: 0.35; } }
+.cam-spin { margin: 22px auto; }
+.cam-steps { margin: 0 0 10px; padding-left: 20px; line-height: 1.6; font-size: 14px; }
+.cam-steps code { background: var(--bg-3); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+.cam-adv { margin: 6px 0 4px; font-size: 13px; color: var(--muted); }
+.cam-adv summary { cursor: pointer; padding: 4px 0; }
+.cam-adv .field { margin: 8px 0 4px; }
+.cam-adv input { width: 100%; background: var(--bg-3); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.cam-capture { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cam-shutter { font-size: 16px; padding: 14px 22px; border-radius: 30px; flex: none; }
+.cam-capture-side { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px; }
+.cam-floor { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 0 !important; }
+.cam-floor select { width: auto !important; padding: 6px 10px !important; font-size: 14px !important; }
+.cam-progress { color: var(--muted); line-height: 1.4; }
+.cam-progress.ok { color: var(--accent-2); }
+.cam-progress.warn, .cam-warn { color: #f59e0b; line-height: 1.4; }
+.cam-list-head { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.cam-list-head .section-label { margin: 0; }
+.cam-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px;
+  max-height: 38vh; overflow-y: auto; margin-top: 8px; padding: 2px;
+}
+.cam-empty { grid-column: 1 / -1; padding: 10px 2px; }
+.cam-cell {
+  position: relative; display: block; cursor: pointer; margin: 0 !important;
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-3);
+}
+.cam-cell.sel { outline: 2px solid var(--accent); border-color: var(--accent); }
+.cam-cell.off { cursor: not-allowed; opacity: 0.55; }
+.cam-cell.off input { display: none; }
+.cam-cell input { position: absolute; top: 6px; left: 6px; width: 18px; height: 18px; margin: 0; z-index: 1; accent-color: var(--accent); }
+.cam-thumb {
+  aspect-ratio: 2 / 1; background: var(--bg) center/cover no-repeat;
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+}
+.cam-name { font-size: 11px; color: var(--muted); padding: 5px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-badge {
+  position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 600;
+  padding: 2px 7px; border-radius: 10px; background: rgba(0,0,0,0.65); color: #f59e0b;
+}
+.cam-badge.ok { color: var(--accent-2); }
+.cam-foot { align-items: center; margin-top: 12px !important; }
+#btnCameraFirst { margin-left: 8px; }
